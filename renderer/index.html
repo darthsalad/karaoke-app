@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; connect-src 'self' media:; media-src 'self' media:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+  <title>Karaoke Night</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="sparkles"></div>
+  </div>
+
+  <header class="titlebar">
+    <div class="brand"><img class="mark" src="img/mark.svg" alt=""><span class="logo">Karaoke Night</span></div>
+  </header>
+
+  <!-- ============ Library ============ -->
+  <main id="library" class="view">
+    <div class="lib-head">
+      <div>
+        <h1>Tonight's setlist</h1>
+        <p class="sub" id="libSummary">Drop songs anywhere to add them.</p>
+      </div>
+      <div class="lib-actions">
+        <input id="filter" type="search" placeholder="Find a song" autocomplete="off">
+        <button id="addBtn" class="btn primary">Add songs</button>
+      </div>
+    </div>
+
+    <div id="setupWarn" class="warn hidden">
+      Python environment not found at <code>py/.venv</code>. Songs can't be processed until it's set up (see README).
+    </div>
+
+    <section id="queueBar" class="queue hidden">
+      <span class="q-label">Up next</span>
+      <ol id="queueList"></ol>
+      <button id="startQueue" class="btn primary sm">Start</button>
+      <button id="clearQueue" class="btn ghost sm">Clear</button>
+    </section>
+
+    <ul id="songList" class="songs"></ul>
+
+    <div id="empty" class="empty hidden">
+      <span class="ball big"></span>
+      <h2>Drop your songs here</h2>
+      <p>MP3, FLAC, M4A, WAV. Lead vocals get removed and lyrics get synced word by word.</p>
+      <button id="emptyAdd" class="btn primary">Browse files</button>
+    </div>
+  </main>
+
+  <!-- ============ Player ============ -->
+  <main id="player" class="view hidden">
+    <div class="p-top">
+      <button id="backBtn" class="icon-btn" title="Back to songs (Esc)">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <div class="now">
+        <div id="pTitle" class="now-t"></div>
+        <div id="pArtist" class="now-a"></div>
+      </div>
+      <div class="keys">Space play · ←/→ seek · ↑/↓ guide · [ ] sync · F fullscreen</div>
+    </div>
+
+    <div id="stage" class="stage">
+      <div id="countdown" class="countdown" data-n="0"><i></i><i></i><i></i></div>
+      <div id="track" class="track"></div>
+      <div id="loading" class="loading hidden">Loading track…</div>
+    </div>
+
+    <div class="controls">
+      <button id="playBtn" class="play" title="Play / pause (Space)">
+        <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg>
+        <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+      </button>
+      <span id="tCur" class="time">0:00</span>
+      <input id="seek" class="range" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      <span id="tDur" class="time">0:00</span>
+      <label class="vox" title="Mix the original lead vocal back in (↑/↓)">
+        <span>Guide vocal</span>
+        <input id="vox" class="range" type="range" min="0" max="100" value="0" aria-label="Guide vocal level">
+      </label>
+      <button id="fsBtn" class="icon-btn" title="Fullscreen (F)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+      </button>
+    </div>
+
+    <div id="endCard" class="endcard hidden">
+      <div class="end-inner">
+        <span class="ball big"></span>
+        <h2 id="endTitle">Nailed it.</h2>
+        <p id="endNext" class="sub"></p>
+        <div class="end-actions">
+          <button id="endPlayNext" class="btn primary">Play next</button>
+          <button id="endReplay" class="btn ghost">Sing it again</button>
+          <button id="endBack" class="btn ghost">Back to songs</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </main>
+
+  <!-- ============ Lyrics dialog ============ -->
+  <dialog id="lyricsDlg">
+    <div class="dlg">
+      <button class="icon-btn close" id="dlgClose" title="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <h2>Fix lyrics</h2>
+      <p class="sub" id="dlgCurrent"></p>
+      <div class="tabs">
+        <button type="button" data-tab="search" class="on">Search LRCLIB</button>
+        <button type="button" data-tab="paste">Paste</button>
+      </div>
+      <div class="tab" data-tab="search">
+        <form id="dlgSearchForm" class="row">
+          <input id="dlgArtist" placeholder="Artist" autocomplete="off">
+          <input id="dlgTitle" placeholder="Title" autocomplete="off" autofocus>
+          <button class="btn primary" type="submit">Search</button>
+        </form>
+        <ul id="dlgResults" class="results"></ul>
+      </div>
+      <div class="tab hidden" data-tab="paste">
+        <textarea id="dlgText" placeholder="Paste lyrics here: plain text, one line per lyric line, or LRC with [mm:ss.xx] timestamps."></textarea>
+        <div class="row end"><button id="dlgUse" type="button" class="btn primary">Use these lyrics</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="dropOverlay" class="drop hidden"><div>Drop to add to the setlist</div></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
